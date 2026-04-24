@@ -1,145 +1,133 @@
-import React, { useState } from 'react';
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poker GTO Range</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { background-color: #0f121a; color: white; margin: 0; padding: 0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
 
-// --- ข้อมูล GTO Range จริงระดับโปร (อ้างอิงจาก Tournament 40-60BB Standard) ---
-// ใช้การระบุไพ่ตรงๆ ทุกใบ เพื่อให้ตาราง 13x13 แสดงผลแม่นยำ 100% ไม่มีบั๊ก
-const gtoRanges = {
-  'UTG': [
-    'AA','KK','QQ','JJ','TT','99','88','77',
-    'AKs','AQs','AJs','ATs','A5s','A4s',
-    'KQs','KJs','KTs','QJs','QTs','JTs',
-    'T9s','98s','87s',
-    'AKo','AQo'
-  ],
-  'UTG2': [
-    'AA','KK','QQ','JJ','TT','99','88','77','66','55',
-    'AKs','AQs','AJs','ATs','A5s','A4s','A3s',
-    'KQs','KJs','KTs','QJs','QTs','JTs',
-    'T9s','98s','87s','76s',
-    'AKo','AQo','AJo','KQo'
-  ],
-  'MP': [
-    'AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22',
-    'AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s',
-    'KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s',
-    'T9s','98s','87s','76s','65s',
-    'AKo','AQo','AJo','ATo','KQo','KJo'
-  ],
-  'HJ': [
-    'AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22',
-    'AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s',
-    'KQs','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s',
-    'T9s','T8s','98s','87s','76s','65s','54s',
-    'AKo','AQo','AJo','ATo','KQo','KJo','QJo'
-  ],
-  'SB': [
-    // SB เล่นกว้างมากเวลาคนอื่น Fold มาหมด
-    'AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22',
-    'AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s',
-    'KQs','KJs','KTs','K9s','K8s','K7s','K6s','K5s','K4s','K3s','K2s',
-    'QJs','QTs','Q9s','Q8s','JTs','J9s','T9s','T8s',
-    '98s','87s','76s','65s','54s',
-    'AKo','AQo','AJo','ATo','A9o','A8o',
-    'KQo','KJo','KTo','QJo','QTo','JTo','T9o','98o'
-  ],
-  'BB': [
-    // BB เวลามีคน Raise มา เราจะ "3-Bet (เกทับ)" ด้วยไพ่พวกนี้ (Value + GTO Bluffs)
-    'AA','KK','QQ','JJ','TT','99','88',
-    'AKs','AQs','AJs','ATs','A5s','A4s',
-    'KQs','KJs','QJs',
-    'AKo','AQo'
-  ]
-};
+  <script type="text/babel">
+    const { useState } = React;
 
-const PokerProRangeApp = () => {
-  const [selectedPos, setSelectedPos] = useState('UTG');
-  
-  // แกนไพ่มาตรฐาน (A ใหญ่สุด -> 2 เล็กสุด)
-  const ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+    const gtoRanges = {
+      'UTG': ['AA','KK','QQ','JJ','TT','99','88','77','AKs','AQs','AJs','ATs','A5s','A4s','KQs','KJs','KTs','QJs','QTs','JTs','T9s','98s','87s','AKo','AQo'],
+      'UTG2': ['AA','KK','QQ','JJ','TT','99','88','77','66','55','AKs','AQs','AJs','ATs','A5s','A4s','A3s','KQs','KJs','KTs','QJs','QTs','JTs','T9s','98s','87s','76s','AKo','AQo','AJo','KQo'],
+      'MP': ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','QJs','QTs','Q9s','JTs','J9s','T9s','98s','87s','76s','65s','AKo','AQo','AJo','ATo','KQo','KJo'],
+      'HJ': ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','QJs','QTs','Q9s','JTs','J9s','T9s','T8s','98s','87s','76s','65s','54s','AKo','AQo','AJo','ATo','KQo','KJo','QJo'],
+      'SB': ['AA','KK','QQ','JJ','TT','99','88','77','66','55','44','33','22','AKs','AQs','AJs','ATs','A9s','A8s','A7s','A6s','A5s','A4s','A3s','A2s','KQs','KJs','KTs','K9s','K8s','K7s','K6s','K5s','K4s','K3s','K2s','QJs','QTs','Q9s','Q8s','JTs','J9s','T9s','T8s','98s','87s','76s','65s','54s','AKo','AQo','AJo','ATo','A9o','A8o','KQo','KJo','KTo','QJo','QTo','JTo','T9o','98o'],
+      'BB': ['AA','KK','QQ','JJ','TT','99','88','AKs','AQs','AJs','ATs','A5s','A4s','KQs','KJs','QJs','AKo','AQo']
+    };
 
-  return (
-    <div className="min-h-screen bg-[#0f121a] text-white p-4 font-sans flex items-center justify-center">
-      <div className="w-full max-w-md space-y-6">
-        
-        <div className="text-center">
-          <h1 className="text-orange-500 font-black text-2xl tracking-tighter uppercase mb-1">
-            GTO Pro Ranges
-          </h1>
-          <p className="text-gray-500 text-[10px] tracking-widest uppercase">
-            Tournament Standard (40-60 BB)
-          </p>
-        </div>
+    const PokerProRangeApp = () => {
+      const [selectedPos, setSelectedPos] = useState('UTG');
+      const ranks = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
 
-        {/* --- ปุ่มตำแหน่ง --- */}
-        <div className="grid grid-cols-3 gap-2">
-          {Object.keys(gtoRanges).map((pos) => (
-            <button
-              key={pos}
-              onClick={() => setSelectedPos(pos)}
-              className={`py-3 rounded-xl font-bold text-sm transition-all duration-200 ${
-                selectedPos === pos
-                  ? 'bg-orange-500 text-[#0f121a] shadow-[0_0_15px_rgba(249,115,22,0.4)] scale-105'
-                  : 'bg-[#1a1f2e] text-gray-400 border border-gray-800 hover:bg-gray-800'
-              }`}
-            >
-              {pos}
-            </button>
-          ))}
-        </div>
+      return (
+        <div className="min-h-screen p-3 sm:p-6 font-sans flex flex-col items-center">
+          <div className="w-full max-w-lg space-y-5">
+            
+            <div className="text-center pt-4">
+              <h1 className="text-[#f97316] font-black text-3xl tracking-tighter uppercase mb-1 drop-shadow-md">
+                GTO Pro Ranges
+              </h1>
+              <p className="text-gray-400 text-xs tracking-[0.2em] uppercase font-semibold">
+                Tournament Standard
+              </p>
+            </div>
 
-        {/* --- ตาราง 13x13 (Heatmap) --- */}
-        <div className="bg-[#1a1f2e] p-2 rounded-2xl border border-blue-900/30 shadow-2xl">
-          <div className="grid grid-cols-13 gap-[2px]">
-            {ranks.map((row, i) =>
-              ranks.map((col, j) => {
-                // สร้างชื่อไพ่ (เช่น AKs, KQo, JJ)
-                let hand = "";
-                if (i < j) hand = row + col + "s";      // Suited (ฝั่งขวาบน)
-                else if (i > j) hand = col + row + "o"; // Offsuit (ฝั่งซ้ายล่าง)
-                else hand = row + col;                  // Pairs (แนวทแยง)
+            <div className="grid grid-cols-3 gap-3 bg-[#1a1f2e] p-3 rounded-2xl border border-gray-800 shadow-lg">
+              {Object.keys(gtoRanges).map((pos) => (
+                <button
+                  key={pos}
+                  onClick={() => setSelectedPos(pos)}
+                  className={`py-3 rounded-xl font-bold text-sm tracking-wide transition-all duration-300 ${
+                    selectedPos === pos
+                      ? 'bg-[#f97316] text-[#0f121a] shadow-[0_0_20px_rgba(249,115,22,0.3)] ring-2 ring-[#f97316] ring-offset-2 ring-offset-[#1a1f2e] scale-100'
+                      : 'bg-[#0f121a] text-gray-400 border border-gray-800 hover:bg-gray-800 hover:text-gray-200'
+                  }`}
+                >
+                  {pos}
+                </button>
+              ))}
+            </div>
 
-                // เช็คว่าไพ่อยู่ใน Range ปัจจุบันไหม
-                const active = gtoRanges[selectedPos].includes(hand);
+            <div className="bg-[#1a1f2e] p-3 sm:p-4 rounded-3xl border border-gray-800 shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
+              <div 
+                className="grid gap-[2px] w-full" 
+                style={{ gridTemplateColumns: 'repeat(13, minmax(0, 1fr))' }}
+              >
+                {ranks.map((row, i) =>
+                  ranks.map((col, j) => {
+                    let hand = "";
+                    if (i < j) hand = row + col + "s";      
+                    else if (i > j) hand = col + row + "o"; 
+                    else hand = row + col;                  
 
-                return (
-                  <div
-                    key={hand}
-                    className={`aspect-square flex items-center justify-center text-[8px] font-bold rounded-[2px] transition-all duration-300 ${
-                      active 
-                        ? 'bg-gradient-to-br from-orange-400 to-red-500 text-[#0f121a] shadow-sm' 
-                        : 'bg-[#0f121a] text-gray-700 opacity-60'
-                    }`}
-                  >
-                    {hand}
-                  </div>
-                );
-              })
-            )}
+                    const active = gtoRanges[selectedPos].includes(hand);
+                    const isPair = i === j;
+                    const isSuited = i < j;
+
+                    let activeColorClass = 'bg-[#f97316] text-[#0f121a]'; 
+                    if (active) {
+                        if (isPair) activeColorClass = 'bg-red-500 text-white';
+                        else if (isSuited) activeColorClass = 'bg-orange-500 text-[#0f121a]';
+                        else activeColorClass = 'bg-yellow-500 text-[#0f121a]';
+                    }
+
+                    return (
+                      <div
+                        key={hand}
+                        className={`aspect-square flex items-center justify-center text-[7px] sm:text-[10px] font-bold rounded-[3px] transition-all duration-300 cursor-default ${
+                          active 
+                            ? `${activeColorClass} shadow-sm z-10 scale-[1.05]` 
+                            : 'bg-[#0f121a] text-gray-600 opacity-70'
+                        }`}
+                      >
+                        {hand}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="bg-[#1a1f2e] p-5 rounded-2xl border border-gray-800 relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-[#f97316]"></div>
+              <div className="flex justify-between items-center mb-3 pl-2">
+                <h3 className="text-[#f97316] text-sm font-bold uppercase tracking-widest flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#f97316] animate-pulse"></span>
+                  {selectedPos} Strategy
+                </h3>
+                <span className="bg-[#0f121a] text-gray-300 text-[11px] px-3 py-1.5 rounded-lg border border-gray-800 font-mono font-medium">
+                  ~{((gtoRanges[selectedPos].length / 169) * 100).toFixed(1)}% Range
+                </span>
+              </div>
+              <p className="text-gray-400 text-sm leading-relaxed pl-2">
+                {selectedPos === 'UTG' && "เล่นแน่นสุดๆ สังเกตว่า A5s, A4s ถูกใส่มาเพื่อใช้บลัฟ แต่ไพ่อย่าง ATo, KJo ถูกทิ้งหมดเพราะเล่นยากถ้าโดนบุก"}
+                {selectedPos === 'UTG2' && "กว้างขึ้นเล็กน้อย เริ่มเอาไพ่คู่ล่างๆ (66, 55) และ Suited Connectors มาลุ้นกินสเตรท/ฟลัช"}
+                {selectedPos === 'MP' && "ตำแหน่งหากิน! เล่นไพ่คู่ได้ทุกตัว (22+) เริ่มเปิดกว้างไพ่สูท (Suited) เพื่อขโมย Pot"}
+                {selectedPos === 'HJ' && "พร้อมปะทะ! ไพ่ Offsuit อย่าง ATo เริ่มมีพลังพอจะสู้ เน้นเล่น Aggressive"}
+                {selectedPos === 'SB' && "ถ้าไม่มีใครเปิดมา SB ต้องดุดันมาก สังเกตว่าเล่นไพ่ขยะที่มีดอกเดียวกัน (Suited) เยอะมาก เพื่อขู่กดดัน Big Blind ให้หมอบ"}
+                {selectedPos === 'BB' && "นี่คือ 'Premium 3-Bet Range' ไพ่พวกนี้แข็งพอจะเกทับ (Re-raise) สวนคนที่เปิดมาก่อนหน้าได้เลย ไม่ต้องคอลตาม"}
+              </p>
+            </div>
+
           </div>
         </div>
+      );
+    };
 
-        {/* --- ข้อมูลเชิงลึกจากโปร (GTO Logic) --- */}
-        <div className="bg-[#1a1f2e] p-5 rounded-xl border border-gray-800">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="text-orange-400 text-xs font-bold uppercase tracking-wider">
-              {selectedPos} Strategy
-            </h3>
-            <span className="bg-gray-800 text-gray-300 text-[10px] px-2 py-1 rounded font-mono">
-              ~{((gtoRanges[selectedPos].length / 169) * 100).toFixed(1)}% Range
-            </span>
-          </div>
-          <p className="text-gray-400 text-xs leading-relaxed">
-            {selectedPos === 'UTG' && "เล่นแน่นสุดๆ (Tight) สังเกตว่า A5s, A4s ถูกใส่มาเพื่อใช้บลัฟ (Board Coverage) แต่ไพ่อย่าง ATo, KJo ถูกทิ้งหมดเพราะเล่นยากถ้าโดนบุก"}
-            {selectedPos === 'UTG2' && "กว้างขึ้นเล็กน้อย เริ่มเอาไพ่คู่ล่างๆ (66, 55) และ Suited Connectors มาลุ้นกินสเตรท/ฟลัช ซุ่มเงียบๆ"}
-            {selectedPos === 'MP' && "ตำแหน่งหากิน! เล่นไพ่คู่ได้ทุกตัว (22+) เริ่มเปิดกว้างไพ่สูท (Suited) เพื่อขโมย Pot จากตำแหน่งแรกๆ"}
-            {selectedPos === 'HJ' && "พร้อมปะทะ! ไพ่ Offsuit อย่าง ATo เริ่มมีพลังพอจะสู้ เน้นเล่น Aggressive ก่อนที่ปุ่ม (Button) จะแย่งซีน"}
-            {selectedPos === 'SB' && "ถ้าไม่มีใครเปิดมา SB ต้องดุดันมาก (Aggressive) สังเกตว่าเล่นไพ่ขยะที่มีดอกเดียวกัน (Suited) เยอะมาก เพื่อขู่กดดัน Big Blind ให้หมอบ"}
-            {selectedPos === 'BB' && "นี่คือ 'Premium 3-Bet Range' ไพ่พวกนี้แข็งพอจะเกทับ (Re-raise) สวนคนที่เปิดมาก่อนหน้าได้เลย ไม่ต้องคอลตาม"}
-          </p>
-        </div>
-
-      </div>
-    </div>
-  );
-};
-
-export default PokerProRangeApp;
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<PokerProRangeApp />);
+  </script>
+</body>
+</html>
